@@ -1,0 +1,37 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_DATABASE: hotel_management
+      MYSQL_USER: hotel_user
+      MYSQL_PASSWORD: password
+    network_mode: host
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "127.0.0.1", "--password=password"]
+      timeout: 20s
+      retries: 10
+  app:
+    image: alpine:latest
+    volumes:
+      - .:/app
+    working_dir: /app
+    network_mode: host
+    command: >
+      sh -c "apk add --no-cache php84 php84-pdo_mysql php84-tokenizer php84-xml php84-fileinfo php84-session php84-ctype php84-json php84-mbstring php84-openssl php84-curl php84-dom &&
+      ln -sf /usr/bin/php84 /usr/bin/php &&
+      tail -f /dev/null"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: hotel_management
+      DB_USERNAME: hotel_user
+      DB_PASSWORD: password
+volumes:
+  db_data:
