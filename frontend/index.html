@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grand Palace</title>
+  </head>
+  <body class="bg-slate-50 text-slate-900">
+    <div id="app" class="min-h-screen">
+      <main class="mx-auto max-w-3xl p-6" x-data="bookingApp()">
+        <header class="mb-6">
+          <h1 class="text-2xl font-semibold">Grand Palace</h1>
+          <p class="text-sm text-slate-600">Alpine.js + Vite + Tailwind scaffold</p>
+        </header>
+
+        <section class="rounded-lg border bg-white p-4 shadow-sm">
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <div class="text-sm font-medium">API</div>
+              <div class="text-xs text-slate-600" x-text="apiBaseUrl"></div>
+            </div>
+            <button
+              class="rounded bg-slate-900 px-3 py-2 text-sm text-white hover:bg-slate-700"
+              @click="checkHealth"
+            >
+              Check /api/health
+            </button>
+          </div>
+
+          <template x-if="health">
+            <pre class="mt-4 overflow-auto rounded bg-slate-100 p-3 text-xs" x-text="JSON.stringify(health, null, 2)"></pre>
+          </template>
+
+          <template x-if="error">
+            <div class="mt-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800" x-text="error"></div>
+          </template>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
