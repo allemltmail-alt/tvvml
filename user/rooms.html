@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Guest Room Catalog</title>
+    <link rel="stylesheet" href="../assets/styles.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script defer src="../assets/app.js"></script>
+  </head>
+
+  <body>
+    <div class="container" x-data x-cloak>
+      <div class="header">
+        <div>
+          <h1>Guest room catalog</h1>
+          <p>Filter, sort, open details, and inspect availability (90 days) without reloading.</p>
+        </div>
+
+        <div class="controls-right">
+          <span class="badge">
+            <span class="dot status-available"></span>
+            <span x-text="$store.roomsStore.filteredRooms.length"></span>
+            <span>rooms</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="layout">
+        <aside class="panel">
+          <div class="panel-header">
+            <div class="controls" style="padding: 0 14px 10px">
+              <div class="controls-left">
+                <span class="section-title" style="margin: 0">Filters</span>
+              </div>
+              <div class="controls-right">
+                <button class="btn btn-ghost" type="button" @click="$store.roomsStore.clearFilters()">
+                  Clear
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-body">
+            <div class="field">
+              <label for="search">Search</label>
+              <input
+                id="search"
+                type="text"
+                placeholder="Name, category, amenity…"
+                x-model.debounce.150ms="$store.roomsStore.filters.search"
+              />
+            </div>
+
+            <div class="section-title">Price per night</div>
+            <div class="field" style="grid-template-columns: 1fr 1fr; gap: 10px">
+              <div class="field" style="margin: 0">
+                <label for="min">Min</label>
+                <input id="min" type="number" min="0" step="1" x-model="$store.roomsStore.filters.priceMin" />
+              </div>
+              <div class="field" style="margin: 0">
+                <label for="max">Max</label>
+                <input id="max" type="number" min="0" step="1" x-model="$store.roomsStore.filters.priceMax" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="capacity">Capacity</label>
+              <select id="capacity" x-model="$store.roomsStore.filters.capacity">
+                <option value="">Any</option>
+                <option value="1">1+</option>
+                <option value="2">2+</option>
+                <option value="3">3+</option>
+                <option value="4">4+</option>
+              </select>
+            </div>
+
+            <div class="section-title">Category</div>
+            <div class="checkbox-list">
+              <template x-for="category in $store.roomsStore.categories" :key="category">
+                <label class="checkbox">
+                  <input
+                    type="checkbox"
+                    :checked="$store.roomsStore.isActiveCategory(category)"
+                    @change="$store.roomsStore.toggleCategory(category)"
+                  />
+                  <div>
+                    <div x-text="category"></div>
+                    <span>Show only this category</span>
+                  </div>
+                </label>
+              </template>
+            </div>
+
+            <div class="section-title">Amenities (match all)</div>
+            <div class="checkbox-list">
+              <template x-for="amenity in $store.roomsStore.amenities" :key="amenity">
+                <label class="checkbox">
+                  <input
+                    type="checkbox"
+                    :checked="$store.roomsStore.isActiveAmenity(amenity)"
+                    @change="$store.roomsStore.toggleAmenity(amenity)"
+                  />
+                  <div>
+                    <div x-text="amenity"></div>
+                    <span>Require this amenity</span>
+                  </div>
+                </label>
+              </template>
+            </div>
+          </div>
+        </aside>
+
+        <main class="panel">
+          <div class="panel-body">
+            <div class="controls">
+              <div class="controls-left">
+                <div class="field" style="margin: 0; min-width: 240px">
+                  <label for="sort">Sort</label>
+                  <select id="sort" x-model="$store.roomsStore.sortBy">
+                    <option value="priceAsc">Price (low → high)</option>
+                    <option value="priceDesc">Price (high → low)</option>
+                    <option value="ratingDesc">Rating (high → low)</option>
+                    <option value="sizeDesc">Size (large → small)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="controls-right">
+                <button
+                  class="btn"
+                  type="button"
+                  :class="$store.roomsStore.view === 'grid' ? 'btn-primary' : ''"
+                  @click="$store.roomsStore.view = 'grid'"
+                >
+                  Grid
+                </button>
+                <button
+                  class="btn"
+                  type="button"
+                  :class="$store.roomsStore.view === 'list' ? 'btn-primary' : ''"
+                  @click="$store.roomsStore.view = 'list'"
+                >
+                  List
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rooms" :class="$store.roomsStore.view === 'grid' ? 'rooms-grid' : 'rooms-list'">
+            <template x-for="room in $store.roomsStore.filteredRooms" :key="room.id">
+              <article class="room-card" :class="$store.roomsStore.view === 'list' ? 'list' : ''">
+                <div class="room-thumb" :style="`background-image:url('${room.photos[0]}')`"></div>
+                <div class="room-body">
+                  <div class="room-title">
+                    <div>
+                      <h3 x-text="room.name"></h3>
+                      <p class="room-sub">
+                        <span x-text="room.category"></span>
+                        <span>•</span>
+                        <span x-text="room.capacity + ' guests'"></span>
+                        <span>•</span>
+                        <span x-text="room.sizeM2 + ' m²'"></span>
+                      </p>
+                    </div>
+                    <div class="badge">
+                      <span class="dot status-available"></span>
+                      <span x-text="room.rating.toFixed(1)"></span>
+                      <span>rating</span>
+                    </div>
+                  </div>
+
+                  <div class="availability-row">
+                    <span>Next 10 days</span>
+                    <template x-for="day in $store.roomsStore.availabilityPreview(room, 10)" :key="day.iso">
+                      <span class="dot" :class="$store.roomsStore.statusClass(day.status)" :title="day.iso"></span>
+                    </template>
+                  </div>
+
+                  <div class="room-actions">
+                    <div>
+                      <div class="price" x-text="$store.roomsStore.currency(room.pricePerNight) + ' / night'"></div>
+                      <div class="room-sub" x-text="room.amenities.slice(0, 3).join(' • ') + (room.amenities.length > 3 ? '…' : '')"></div>
+                    </div>
+                    <button class="btn btn-primary" type="button" @click="$store.roomsStore.openRoom(room.id)">
+                      View details
+                    </button>
+                  </div>
+                </div>
+              </article>
+            </template>
+
+            <div
+              x-show="$store.roomsStore.filteredRooms.length === 0"
+              class="panel"
+              style="grid-column: 1 / -1; padding: 18px; text-align: center"
+            >
+              <p style="margin: 0; color: var(--muted)">No rooms match your filters.</p>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <div class="modal" x-show="$store.roomsStore.activeRoom" x-transition.opacity @keydown.escape.window="$store.roomsStore.closeRoom()">
+        <div class="modal-backdrop" @click="$store.roomsStore.closeRoom()"></div>
+
+        <div class="modal-panel" @click.stop>
+          <template x-if="$store.roomsStore.activeRoom">
+            <div>
+              <div class="modal-header">
+                <div>
+                  <h2 x-text="$store.roomsStore.activeRoom.name"></h2>
+                  <p>
+                    <span x-text="$store.roomsStore.activeRoom.category"></span>
+                    <span>•</span>
+                    <span x-text="$store.roomsStore.activeRoom.capacity + ' guests'"></span>
+                    <span>•</span>
+                    <span x-text="$store.roomsStore.activeRoom.sizeM2 + ' m²'"></span>
+                    <span>•</span>
+                    <span x-text="$store.roomsStore.activeRoom.rating.toFixed(1) + ' rating'"></span>
+                  </p>
+                </div>
+
+                <button class="btn" type="button" @click="$store.roomsStore.closeRoom()">Close</button>
+              </div>
+
+              <div class="modal-content">
+                <div class="modal-grid">
+                  <div class="carousel" x-data="{ idx: 0 }">
+                    <div class="carousel-main">
+                      <img :src="$store.roomsStore.activeRoom.photos[idx]" :alt="$store.roomsStore.activeRoom.name" />
+                      <div class="carousel-nav">
+                        <button
+                          class="btn"
+                          type="button"
+                          @click="idx = (idx - 1 + $store.roomsStore.activeRoom.photos.length) % $store.roomsStore.activeRoom.photos.length"
+                        >
+                          Prev
+                        </button>
+                        <button
+                          class="btn"
+                          type="button"
+                          @click="idx = (idx + 1) % $store.roomsStore.activeRoom.photos.length"
+                        >
+                          Next
+                        </button>
+                      </div>
+                    </div>
+                    <div class="carousel-thumbs">
+                      <template x-for="(photo, i) in $store.roomsStore.activeRoom.photos" :key="photo">
+                        <img
+                          :src="photo"
+                          :alt="'Photo ' + (i + 1)"
+                          :class="idx === i ? 'active' : ''"
+                          @click="idx = i"
+                        />
+                      </template>
+                    </div>
+                  </div>
+
+                  <div class="kv">
+                    <div>
+                      <h3>Amenities</h3>
+                      <ul>
+                        <template x-for="amenity in $store.roomsStore.activeRoom.amenities" :key="amenity">
+                          <li x-text="amenity"></li>
+                        </template>
+                      </ul>
+                    </div>
+
+                    <div>
+                      <h3>Pricing</h3>
+                      <div class="pricing">
+                        <div class="pricing-row">
+                          <span>Nightly rate</span>
+                          <strong x-text="$store.roomsStore.currency($store.roomsStore.activeRoom.pricePerNight) + ' / night'"></strong>
+                        </div>
+
+                        <template x-if="$store.roomsStore.pricingForActiveRoom">
+                          <div>
+                            <div class="pricing-row">
+                              <span>
+                                <span x-text="$store.roomsStore.pricingForActiveRoom.nights"></span>
+                                <span>nights</span>
+                              </span>
+                              <strong x-text="$store.roomsStore.currency($store.roomsStore.pricingForActiveRoom.subtotal)"></strong>
+                            </div>
+                            <div class="pricing-row">
+                              <span>Cleaning fee</span>
+                              <strong x-text="$store.roomsStore.currency($store.roomsStore.pricingForActiveRoom.cleaningFee)"></strong>
+                            </div>
+                            <div class="pricing-row">
+                              <span>Service fee</span>
+                              <strong x-text="$store.roomsStore.currency($store.roomsStore.pricingForActiveRoom.serviceFee)"></strong>
+                            </div>
+                            <div class="pricing-row">
+                              <span>Tax</span>
+                              <strong x-text="$store.roomsStore.currency($store.roomsStore.pricingForActiveRoom.tax)"></strong>
+                            </div>
+                            <div class="pricing-row" style="border-top: 1px solid var(--border); padding-top: 10px">
+                              <span>Total</span>
+                              <strong x-text="$store.roomsStore.currency($store.roomsStore.pricingForActiveRoom.total)"></strong>
+                            </div>
+                          </div>
+                        </template>
+
+                        <template x-if="!$store.roomsStore.pricingForActiveRoom">
+                          <div class="room-sub">Select a date range below to see a full price breakdown.</div>
+                        </template>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="calendar">
+                  <div class="calendar-head">
+                    <div>
+                      <div class="section-title" style="margin: 0">Availability</div>
+                      <div class="room-sub">Click two available dates to select a range (booked days can’t be selected).</div>
+                    </div>
+
+                    <div class="legend">
+                      <span class="legend-item"><span class="dot status-available"></span> Available</span>
+                      <span class="legend-item"><span class="dot status-hold"></span> Hold</span>
+                      <span class="legend-item"><span class="dot status-booked"></span> Booked</span>
+                    </div>
+                  </div>
+
+                  <div class="calendar-grid" style="margin-bottom: 8px">
+                    <template x-for="d in $store.roomsStore.dowLabels" :key="d">
+                      <div class="calendar-dow" x-text="d"></div>
+                    </template>
+                  </div>
+
+                  <div class="calendar-grid">
+                    <template x-for="(day, idx) in $store.roomsStore.calendarCells" :key="day.iso ?? ('pad-' + idx)">
+                      <button
+                        class="day"
+                        type="button"
+                        :class="(
+                          (day.disabled ? 'disabled ' : '') +
+                          (day.isPlaceholder ? 'placeholder ' : '') +
+                          ($store.roomsStore.isSelected(day.iso) ? 'selected ' : '') +
+                          ($store.roomsStore.isInRange(day.iso) ? 'in-range ' : '')
+                        ).trim()"
+                        :disabled="day.disabled"
+                        @click="$store.roomsStore.selectDate(day.iso)"
+                        :title="day.iso ? (day.iso + ' • ' + day.status) : ''"
+                      >
+                        <span x-show="!day.isPlaceholder" class="dot" :class="$store.roomsStore.statusClass(day.status)"></span>
+                        <small x-show="!day.isPlaceholder" x-text="day.month"></small>
+                        <strong x-show="!day.isPlaceholder" x-text="day.day"></strong>
+                      </button>
+                    </template>
+                  </div>
+
+                  <div class="room-sub" style="margin-top: 12px">
+                    <span>Selected:</span>
+                    <span x-text="$store.roomsStore.dateSelection.start || '—'"></span>
+                    <span>→</span>
+                    <span x-text="$store.roomsStore.dateSelection.end || '—'"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
